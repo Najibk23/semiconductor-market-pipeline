@@ -41,11 +41,17 @@ def load_fx_rates() -> pd.DataFrame:
     with duckdb.connect(str(DB_PATH), read_only=True) as conn:
         return conn.execute("SELECT * FROM raw_fx_rates ORDER BY currency ASC").df()
 
+def ensure_database_ready() -> None:
+    """Exécute le pipeline ETL initial si la base DuckDB n'existe pas encore (ex: Streamlit Cloud)."""
+    if not DB_PATH.exists():
+        DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with st.spinner("Initialisation de la base de données analytique (première exécution)..."):
+            execute_etl()
 
 def main():
     st.title("🔬 Semiconductor Financial & R&D Intelligence")
-    st.caption("Pipeline ETL automatisé : Extraction Yahoo Finance • Normalisation FX dynamique • Modélisation SQL DuckDB")
-
+    st.caption("Pipeline ETL automatisé : Extraction Yahoo Finance • Normalisation FX dynamique...")
+    ensure_database_ready()
     df = load_mart_data()
     fx_df = load_fx_rates()
 
